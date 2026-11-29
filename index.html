@@ -1,1 +1,157 @@
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Radar PF</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#081525;color:white;font:16px Arial,sans-serif}
+header{padding:25px 18px;background:#102a44}
+h1{margin:0;color:#45e5b1}
+main{padding:16px;max-width:700px;margin:auto}
+section,article{background:#14283d;padding:16px;border-radius:15px;margin-bottom:14px}
+input,select,textarea,button{width:100%;padding:13px;margin:5px 0;border-radius:9px;border:1px solid #486078;font-size:16px}
+input,select,textarea{background:#0b1b2c;color:white}
+button{background:#45e5b1;color:#08251c;font-weight:bold}
+a{color:#45e5b1;display:inline-block;margin:8px 12px 8px 0}
+small{color:#afc4d7}
+</style>
+</head>
+<body>
+<header>
+<h1>📡 RADAR PF</h1>
+<p>Dos Anjos Monitoramentos</p>
+<small>Prospecção comercial • Passo Fundo</small>
+</header>
+<main>
+<section>
+<h2 id="total">0 oportunidades</h2>
+<a href="https://www.google.com/search?q=novas+inauguracoes+comercio+Passo+Fundo&tbm=nws" target="_blank">🔎 Buscar inaugurações</a>
+<a href="https://www.google.com/search?q=obras+reformas+Passo+Fundo&tbm=nws" target="_blank">🏗 Buscar obras</a>
+</section>
+<section>
+<h3>Nova oportunidade</h3>
+<form id="form">
+<input name="nome" placeholder="Nome da empresa ou obra" required>
+<select name="tipo">
+<option>Comércio</option>
+<option>Obra</option>
+<option>Inauguração</option>
+<option>Reforma</option>
+</select>
+<input name="endereco" placeholder="Endereço">
+<input name="telefone" placeholder="Telefone comercial">
+<input name="fonte" type="url" placeholder="Link da notícia, foto ou vídeo">
+<select name="prioridade">
+<option>Alta</option>
+<option>Média</option>
+<option>Baixa</option>
+</select>
+<textarea name="obs" placeholder="Observações e próxima ação"></textarea>
+<button>Salvar oportunidade</button>
+</form>
+</section>
+<input id="busca" placeholder="🔍 Buscar cliente ou endereço">
+<div id="lista"></div>
+<button id="backup">Exportar backup</button>
+</main>
+<script>
+const chave="radarpf";
+let dados=JSON.parse(localStorage.getItem(chave)||"[]");
+const form=document.getElementById("form");
+const lista=document.getElementById("lista");
+const busca=document.getElementById("busca");
+let editando=null;
+function salvar(){
+localStorage.setItem(chave,JSON.stringify(dados));
+mostrar();
+}
+function mostrar(){
+lista.replaceChildren();
+document.getElementById("total").textContent=dados.length+" oportunidades";
+dados.forEach(d=>{
+if(!JSON.stringify(d).toLowerCase().includes(busca.value.toLowerCase()))return;
+const card=document.createElement("article");
+const titulo=document.createElement("h3");
+titulo.textContent=d.nome;
+card.append(titulo);
+const info=document.createElement("p");
+info.textContent=d.tipo+" | Prioridade "+d.prioridade+" | "+d.endereco;
+card.append(info);
+const obs=document.createElement("p");
+obs.textContent=d.obs;
+card.append(obs);
+const mapa=document.createElement("a");
+mapa.textContent="📍 Google Maps";
+mapa.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent((d.endereco||d.nome)+" Passo Fundo RS");
+mapa.target="_blank";
+card.append(mapa);
+if(d.telefone){
+const w=document.createElement("a");
+w.textContent="WhatsApp";
+let n=d.telefone.replace(/\D/g,"");
+w.href="https://wa.me/"+(n.length<=11?"55":"")+n;
+w.target="_blank";
+card.append(w);
+}
+if(/^https?:\/\//i.test(d.fonte)){
+const f=document.createElement("a");
+f.href=d.fonte;
+f.textContent="Ver publicação";
+f.target="_blank";
+card.append(f);
+}
+const status=document.createElement("select");
+["Novo","Visitado","Orçamento enviado","Retorno pendente","Fechado","Sem interesse"].forEach(s=>status.add(new Option(s,s)));
+status.value=d.status;
+status.onchange=()=>{d.status=status.value;salvar()};
+card.append(status);
+const editar=document.createElement("button");
+editar.textContent="Editar";
+editar.onclick=()=>{
+Object.keys(d).forEach(k=>{if(form.elements[k])form.elements[k].value=d[k]});
+editando=d;
+form.scrollIntoView();
+};
+card.append(editar);
+const excluir=document.createElement("button");
+excluir.textContent="Excluir";
+excluir.onclick=()=>{
+if(confirm("Excluir oportunidade?")){
+if(editando===d){editando=null;form.reset()}
+dados=dados.filter(x=>x!==d);
+salvar();
+}
+};
+card.append(excluir);
+lista.append(card);
+});
+}
+form.onsubmit=e=>{
+e.preventDefault();
+const d=Object.fromEntries(new FormData(form));
+if(editando){
+Object.assign(editando,d);
+editando=null;
+}else{
+d.status="Novo";
+dados.unshift(d);
+}
+form.reset();
+salvar();
+};
+busca.oninput=mostrar;
+document.getElementById("backup").onclick=()=>{
+const a=document.createElement("a");
+a.href=URL.createObjectURL(new Blob([JSON.stringify(dados,null,2)],{type:"application/json"}));
+a.download="radar-pf-backup.json";
+a.click();
+};
+mostrar();
+</script>
+</body>
+</html>
+
